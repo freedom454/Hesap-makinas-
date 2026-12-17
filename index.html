@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Hesap Makinesi" />
+  <title>Hesap Makinesi</title>
+  <script id="pwa-icon-script">
+    (function setupPWA() {
+      const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180"><rect width="180" height="180" rx="40" fill="#1c1c1e"/><rect x="34" y="34" width="112" height="36" rx="10" fill="#30d158" fill-opacity="0.22"/><circle cx="54" cy="96" r="14" fill="#333333"/><circle cx="90" cy="96" r="14" fill="#333333"/><circle cx="126" cy="96" r="14" fill="#ff9f0a"/><circle cx="54" cy="134" r="14" fill="#333333"/><circle cx="90" cy="134" r="14" fill="#333333"/><circle cx="126" cy="134" r="14" fill="#ff9f0a"/></svg>`;
+      const iconUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgIcon);
+
+      const appleLink = document.createElement("link");
+      appleLink.rel = "apple-touch-icon";
+      appleLink.href = iconUrl;
+      document.head.appendChild(appleLink);
+
+      const manifest = {
+        name: "Hesap Makinesi",
+        short_name: "Hesap Makinesi",
+        start_url: "./",
+        display: "standalone",
+        background_color: "#000000",
+        theme_color: "#000000",
+        icons: [{ src: iconUrl, sizes: "180x180", type: "image/svg+xml", purpose: "any" }]
+      };
+      const manifestBlob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+      const manifestLink = document.createElement("link");
+      manifestLink.rel = "manifest";
+      manifestLink.href = URL.createObjectURL(manifestBlob);
+      document.head.appendChild(manifestLink);
+    })();
+  </script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif; background: #000; color: #fff; overflow: hidden; }
+    .calc-btn {
+      width: 72px; height: 72px; border-radius: 9999px; font-size: 28px; font-weight: 500;
+      display: flex; align-items: center; justify-content: center; transition: filter 0.12s, transform 0.08s; cursor: pointer; user-select: none;
+    }
+    .calc-btn:active { filter: brightness(1.35); transform: scale(0.95); }
+    .calc-zero { width: 156px; justify-content: flex-start; padding-left: 28px; }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @media (max-height: 700px) {
+      .calc-btn { width: 62px; height: 62px; font-size: 24px; }
+      .calc-zero { width: 136px; }
+    }
+  </style>
+</head>
+<body class="h-[100dvh] w-screen flex items-center justify-center bg-black">
+
+  <!-- ======================= HESAP MAKİNESİ EKRANI ======================= -->
+  <div id="view-calc" class="w-full max-w-[390px] h-full flex flex-col justify-end p-5 pb-8 select-none">
+    <div id="calc-history" class="text-right text-neutral-500 text-lg min-h-[28px] px-2 truncate"></div>
+    <div id="calc-display" class="text-right text-white text-6xl font-light tracking-tight px-2 pb-4 truncate">0</div>
+    <div class="grid grid-cols-4 gap-3 justify-items-center">
+      <button onclick="calcClear()" class="calc-btn bg-[#a5a5a5] text-black font-semibold">AC</button>
+      <button onclick="calcToggleSign()" class="calc-btn bg-[#a5a5a5] text-black font-semibold">±</button>
+      <button onclick="calcPercent()" class="calc-btn bg-[#a5a5a5] text-black font-semibold">%</button>
+      <button onclick="calcOp('/')" class="calc-btn bg-[#ff9f0a] text-white text-3xl">÷</button>
+
+      <button onclick="calcNum('7')" class="calc-btn bg-[#333333] text-white">7</button>
+      <button onclick="calcNum('8')" class="calc-btn bg-[#333333] text-white">8</button>
+      <button onclick="calcNum('9')" class="calc-btn bg-[#333333] text-white">9</button>
+      <button onclick="calcOp('*')" class="calc-btn bg-[#ff9f0a] text-white text-3xl">×</button>
+
+      <button onclick="calcNum('4')" class="calc-btn bg-[#333333] text-white">4</button>
+      <button onclick="calcNum('5')" class="calc-btn bg-[#333333] text-white">5</button>
+      <button onclick="calcNum('6')" class="calc-btn bg-[#333333] text-white">6</button>
+      <button onclick="calcMinus()" class="calc-btn bg-[#ff9f0a] text-white text-3xl">−</button>
+
+      <button onclick="calcNum('1')" class="calc-btn bg-[#333333] text-white">1</button>
+      <button onclick="calcNum('2')" class="calc-btn bg-[#333333] text-white">2</button>
+      <button onclick="calcNum('3')" class="calc-btn bg-[#333333] text-white">3</button>
+      <button onclick="calcOp('+')" class="calc-btn bg-[#ff9f0a] text-white text-3xl">+</button>
+
+      <button onclick="calcNum('0')" class="calc-btn calc-zero bg-[#333333] text-white col-span-2">0</button>
+      <button onclick="calcDot()" class="calc-btn bg-[#333333] text-white">,</button>
+      <button onclick="calcEquals()" class="calc-btn bg-[#ff9f0a] text-white text-3xl">=</button>
+    </div>
+    <p class="text-center text-[11px] text-neutral-700 mt-4">Standart Hesap Makinesi • Gizli giriş için (−) × 3</p>
+  </div>
+
+  <!-- ======================= GİZLİ GİRİŞ / KAYIT / KURTARMA ======================= -->
+  <div id="view-auth" class="hidden fixed inset-0 bg-neutral-950 flex items-center justify-center p-4 z-40">
+    <div class="w-full max-w-sm bg-neutral-900 border border-neutral-800 rounded-3xl p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+          <div class="w-9 h-9 rounded-2xl bg-indigo-600/20 text-indigo-400 flex items-center justify-center font-bold">🔐</div>
+          <div>
+            <h2 class="text-lg font-semibold leading-tight">Gizli Kasa</h2>
+            <p class="text-xs text-neutral-400">Uçtan uca yerel şifreli sohbet</p>
+          </div>
+        </div>
+        <button onclick="showView('calc')" class="text-xs px-3 py-1.5 rounded-full bg-neutral-800 hover:bg-neutral-700 text-neutral-300">Kapat</button>
+      </div>
+
+      <div id="auth-tabs" class="grid grid-cols-2 gap-1 bg-neutral-950 p-1 rounded-2xl mb-4">
+        <button id="tab-login" onclick="switchAuthMode('login')" class="py-2 text-sm font-medium rounded-xl bg-neutral-800 text-white transition">Giriş Yap</button>
+        <button id="tab-register" onclick="switchAuthMode('register')" class="py-2 text-sm font-medium rounded-xl text-neutral-400 hover:text-white transition">Hesap Oluştur</button>
+      </div>
+
+      <div id="form-login" class="space-y-3">
+        <input id="login-username" type="text" placeholder="Kullanıcı adı (örn: bilal)" class="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-3 text-sm outline-none focus:border-indigo-500" />
+        <input id="login-password" type="password" placeholder="Şifre" class="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-3 text-sm outline-none focus:border-indigo-500" />
+        <div id="login-error" class="text-xs text-rose-400 min-h-[16px]"></div>
+        <button onclick="handleLogin()" id="btn-login" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-3 rounded-xl text-sm transition">Giriş Yap</button>
+        <button onclick="switchAuthMode('recover')" class="w-full text-xs text-neutral-400 hover:text-indigo-400 pt-1">Şifremi unuttum (Kurtarma sorusu)</button>
+      </div>
+
+      <div id="form-register" class="hidden space-y-2.5">
+        <input id="reg-display" type="text" placeholder="Görünen Ad (örn: Bilal)" class="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-indigo-500" />
+        <input id="reg-username" type="text" placeholder="Kullanıcı Adı (örn: bilal)" class="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-indigo-500" />
+        <input id="reg-password" type="password" placeholder="Şifre (en az 4 karakter)" class="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-indigo-500" />
+        <select id="reg-question" class="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-indigo-500 text-neutral-200">
+          <option value="İlk evcil hayvanınızın adı?">İlk evcil hayvanınızın adı?</option>
+          <option value="İlkokul öğretmeninizin adı?">İlkokul öğretmeninizin adı?</option>
+          <option value="Doğduğunuz şehir?">Doğduğunuz şehir?</option>
+          <option value="En sevdiğiniz şarkı?">En sevdiğiniz şarkı?</option>
+        </select>
+        <input id="reg-answer" type="text" placeholder="Kurtarma sorusu cevabı" class="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-indigo-500" />
+        <div id="reg-error" class="text-xs text-rose-400 min-h-[16px]"></div>
+        <button onclick="handleRegister()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-medium py-3 rounded-xl text-sm transition">Hesap Oluştur ve Başla</button>
+      </div>
+
+      <div id="form-recover" class="hidden space-y-3">
+        <p class="text-xs text-neutral-400">Şifreni sıfırlamak için kullanıcı adını ve kurtarma cevabını gir.</p>
+        <input id="rec-username" type="text" placeholder="Kullanıcı adı" oninput="loadRecoveryQuestion()" class="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-indigo-500" />
+        <div id="rec-question-box" class="text-xs bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-2.5 text-indigo-300">Kullanıcı adı girildiğinde kurtarma sorusu burada görünür.</div>
+        <input id="rec-answer" type="text" placeholder="Kurtarma cevabı" class="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-indigo-500" />
+        <input id="rec-newpass" type="password" placeholder="Yeni şifre (en az 4 karakter)" class="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-indigo-500" />
+        <div id="rec-error" class="text-xs text-rose-400 min-h-[16px]"></div>
+        <button onclick="handleRecover()" class="w-full bg-amber-600 hover:bg-amber-500 text-white font-medium py-3 rounded-xl text-sm transition">Şifreyi Sıfırla</button>
+        <button onclick="switchAuthMode('login')" class="w-full text-xs text-neutral-400 hover:text-white pt-1">← Giriş ekranına dön</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================= GİZLİ SOHBET UYGULAMASI ======================= -->
+  <div id="view-chat" class="hidden fixed inset-0 bg-neutral-950 flex flex-col z-30">
+    <header class="h-16 px-4 bg-neutral-900 border-b border-neutral-800 flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="btn-back-list" onclick="closeActiveChat()" class="md:hidden hidden p-2 -ml-2 text-neutral-300 hover:text-white text-xl">←</button>
+        <div id="header-avatar" class="w-10 h-10 rounded-full bg-indigo-600 flex items-center justify-center font-bold text-sm shrink-0">B</div>
+        <div class="min-w-0">
+          <div id="header-title" class="font-semibold text-sm truncate">Gizli Sohbet</div>
+          <div id="header-sub" class="text-[11px] text-emerald-400 truncate">Çevrimiçi</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="openAdminGate()" title="Admin Paneli" class="px-3 py-1.5 rounded-xl bg-amber-600/20 hover:bg-amber-600/30 border border-amber-500/30 text-xs font-medium text-amber-300">🛡️ Admin</button>
+        <button onclick="openAddContactModal()" title="Kullanıcı Ekle" class="px-3 py-1.5 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-xs font-medium text-neutral-200">+ Kişi</button>
+        <button onclick="panicLock()" title="Hesap Makinesine Dön (Panik)" class="p-2 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 text-rose-400 text-sm font-bold">🔒</button>
+      </div>
+    </header>
+
+    <div class="flex-1 flex overflow-hidden">
+      <aside id="chat-sidebar" class="w-full md:w-80 border-r border-neutral-800 bg-neutral-950 flex flex-col shrink-0">
+        <div class="p-3 border-b border-neutral-800/70">
+          <input id="search-contacts" type="text" oninput="renderContacts()" placeholder="Kişi ara..." class="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-xs outline-none focus:border-indigo-500" />
+        </div>
+        <div id="contacts-list" class="flex-1 overflow-y-auto hide-scrollbar divide-y divide-neutral-900"></div>
+        <div class="p-3 border-t border-neutral-800 flex items-center justify-between text-xs text-neutral-400">
+          <span id="current-user-badge" class="truncate"></span>
+          <button onclick="logout()" class="text-rose-400 hover:text-rose-300 shrink-0 ml-2">Çıkış</button>
+        </div>
+      </aside>
+
+      <main id="chat-main" class="hidden md:flex flex-1 flex-col bg-neutral-950">
+        <div class="px-4 py-2 bg-neutral-900/50 border-b border-neutral-800/60 flex items-center justify-between text-xs">
+          <span class="text-neutral-400">SHA-256 + Yerel Kasa • Korumalı</span>
+          <button onclick="clearCurrentChat()" class="text-rose-400 hover:text-rose-300">Sohbeti Temizle</button>
+        </div>
+
+        <div id="messages-box" class="flex-1 overflow-y-auto p-4 space-y-3 hide-scrollbar"></div>
+
+        <div id="music-picker" class="hidden border-t border-neutral-800 bg-neutral-900 p-3">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold text-indigo-400">🎵 Şarkı Seç ve Gönder</span>
+            <button onclick="toggleMusicPicker()" class="text-xs text-neutral-400 hover:text-white">Kapat</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2" id="music-list"></div>
+        </div>
+
+        <div class="p-3 bg-neutral-900 border-t border-neutral-800 flex items-center gap-2 shrink-0">
+          <input id="file-input" type="file" accept="image/*,video/*,.pdf,.doc,.docx,.txt,.zip" class="hidden" onchange="handleFileSelect(event)" />
+          <button onclick="document.getElementById('file-input').click()" title="Fotoğraf, Video veya Dosya Gönder" class="w-10 h-10 rounded-full bg-neutral-800 hover:bg-neutral-700 flex items-center justify-center text-lg shrink-0">📎</button>
+          <button onclick="toggleMusicPicker()" title="Şarkı Seç ve Gönder" class="w-10 h-10 rounded-full bg-neutral-800 hover:bg-neutral-700 flex items-center justify-center text-lg shrink-0">🎵</button>
+          <input id="msg-input" type="text" placeholder="Mesaj yaz..." onkeydown="if(event.key==='Enter') sendTextMessage()" class="flex-1 bg-neutral-950 border border-neutral-800 rounded-full px-4 py-2.5 text-sm outline-none focus:border-indigo-500 min-w-0" />
+          <button onclick="sendTextMessage()" class="w-10 h-10 rounded-full bg-indigo-600 hover:bg-indigo-500 flex items-center justify-center text-white font-bold shrink-0">➤</button>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- ======================= YÖNETİCİ ŞİFRESİ GİRİŞ / KURULUM MODALI ======================= -->
+  <div id="modal-admin-auth" class="hidden fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
+    <div class="w-full max-w-sm bg-neutral-900 border border-neutral-800 rounded-3xl p-5 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="w-9 h-9 rounded-2xl bg-amber-500/20 text-amber-300 flex items-center justify-center font-bold">🔑</div>
+          <div>
+            <h3 id="admin-gate-title" class="font-semibold text-base leading-tight">Yönetici Şifresi</h3>
+            <p id="admin-gate-sub" class="text-[11px] text-neutral-400">Admin paneline erişim doğrulaması</p>
+          </div>
+        </div>
+        <button onclick="closeAdminGate()" class="text-neutral-400 hover:text-white text-lg">✕</button>
+      </div>
+
+      <div id="admin-gate-setup" class="hidden space-y-2.5">
+        <p class="text-xs text-neutral-400">İlk kullanım: Admin paneli için ayrı bir yönetici şifresi belirle.</p>
+        <input id="admin-new-pass" type="password" placeholder="Yeni yönetici şifresi (en az 4 karakter)" class="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-amber-500" />
+        <input id="admin-new-pass-confirm" type="password" placeholder="Yönetici şifresini tekrar gir" class="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-amber-500" />
+        <div id="admin-setup-error" class="text-xs text-rose-400 min-h-[16px]"></div>
+        <button onclick="saveInitialAdminPass()" class="w-full bg-amber-600 hover:bg-amber-500 text-white font-medium py-2.5 rounded-xl text-sm">Şifreyi Kaydet ve Aç</button>
+      </div>
+
+      <div id="admin-gate-login" class="hidden space-y-2.5">
+        <input id="admin-pass-input" type="password" placeholder="Yönetici şifresi" onkeydown="if(event.key==='Enter') verifyAdminPass()" class="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-3 text-sm outline-none focus:border-amber-500" />
+        <div id="admin-login-error" class="text-xs text-rose-400 min-h-[16px]"></div>
+        <button onclick="verifyAdminPass()" class="w-full bg-amber-600 hover:bg-amber-500 text-white font-medium py-2.5 rounded-xl text-sm">Paneli Aç</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================= ADMİN PANELİ MODALI ======================= -->
+  <div id="modal-admin" class="hidden fixed inset-0 bg-black/80 flex items-center justify-center p-3 z-50">
+    <div class="w-full max-w-xl max-h-[88dvh] bg-neutral-900 border border-neutral-800 rounded-3xl flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-5 py-4 bg-neutral-950 border-b border-neutral-800 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-2xl bg-amber-500/20 text-amber-300 flex items-center justify-center font-bold">🛡️</div>
+          <div>
+            <h3 class="font-semibold text-base leading-tight">Admin Kontrol Paneli</h3>
+            <p id="admin-status-text" class="text-[11px] text-neutral-400">Yerel kasa yönetimi</p>
+          </div>
+        </div>
+        <button onclick="closeAdminPanel()" class="px-3 py-1.5 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-xs text-neutral-200">Kapat</button>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-4 hide-scrollbar">
+        <div class="grid grid-cols-3 gap-2.5 text-center">
+          <div class="bg-neutral-950 border border-neutral-800 rounded-2xl p-3">
+            <div id="stat-users" class="text-xl font-bold text-indigo-400">0</div>
+            <div class="text-[11px] text-neutral-400">Kullanıcı</div>
+          </div>
+          <div class="bg-neutral-950 border border-neutral-800 rounded-2xl p-3">
+            <div id="stat-contacts" class="text-xl font-bold text-emerald-400">0</div>
+            <div class="text-[11px] text-neutral-400">Kişi</div>
+          </div>
+          <div class="bg-neutral-950 border border-neutral-800 rounded-2xl p-3">
+            <div id="stat-messages" class="text-xl font-bold text-amber-400">0</div>
+            <div class="text-[11px] text-neutral-400">Mesaj</div>
+          </div>
+        </div>
+
+        <div class="bg-neutral-950 border border-neutral-800 rounded-2xl p-3.5 space-y-2.5">
+          <span class="text-xs font-semibold text-neutral-200 block">Yönetici Şifresini Güncelle</span>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input id="admin-current-pass-change" type="password" placeholder="Mevcut yönetici şifresi" class="bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-xs outline-none focus:border-amber-500" />
+            <input id="admin-next-pass-change" type="password" placeholder="Yeni şifre (en az 4 karakter)" class="bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-xs outline-none focus:border-amber-500" />
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span id="admin-pass-change-msg" class="text-[11px] text-neutral-400"></span>
+            <button onclick="changeAdminPassword()" class="text-xs px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-medium shrink-0">Şifreyi Değiştir</button>
+          </div>
+        </div>
+
+        <div class="bg-neutral-950 border border-neutral-800 rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-neutral-200">Kayıtlı Kullanıcılar</span>
+            <button onclick="resetSecurityLock()" class="text-[11px] px-2.5 py-1 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-amber-300">Kilidi Sıfırla</button>
+          </div>
+          <div id="admin-users-list" class="space-y-2 max-h-40 overflow-y-auto hide-scrollbar"></div>
+        </div>
+
+        <div class="bg-neutral-950 border border-neutral-800 rounded-2xl p-3.5 space-y-2.5">
+          <span class="text-xs font-semibold text-neutral-200 block">Aktif Hesabın Kişileri</span>
+          <div id="admin-contacts-list" class="space-y-2 max-h-40 overflow-y-auto hide-scrollbar"></div>
+        </div>
+
+        <div class="bg-neutral-950 border border-rose-900/50 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-semibold text-rose-400">Tehlikeli Bölge</div>
+            <div class="text-[11px] text-neutral-400">Tüm hesap, kişi ve sohbet verilerini siler.</div>
+          </div>
+          <button onclick="wipeAllVaultData()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-medium shrink-0">Tüm Kasayı Sıfırla</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================= KULLANICI EKLE MODALI ======================= -->
+  <div id="modal-add-contact" class="hidden fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
+    <div class="w-full max-w-sm bg-neutral-900 border border-neutral-800 rounded-3xl p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="font-semibold text-base">Yeni Kullanıcı Ekle</h3>
+        <button onclick="closeAddContactModal()" class="text-neutral-400 hover:text-white text-lg">✕</button>
+      </div>
+      <input id="new-contact-name" type="text" placeholder="İsim (örn: Deniz)" class="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-indigo-500" />
+      <input id="new-contact-username" type="text" placeholder="Kullanıcı adı (örn: deniz_k)" class="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-indigo-500" />
+      <div id="add-contact-error" class="text-xs text-rose-400 min-h-[16px]"></div>
+      <button onclick="addNewContact()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-2.5 rounded-xl text-sm">Kişiyi Ekle</button>
+    </div>
+  </div>
+
+  <script>
+    const DB_USERS_KEY = "calc_disguise_users_v2";
+    const DB_SESSION_KEY = "calc_disguise_session_v2";
+    const DB_ADMIN_KEY = "calc_disguise_admin_v2";
+    const SAMPLE_SONGS = [
+      { id: "s1", title: "Şaşkın (Remix)", artist: "Mahmut Orhan", bpm: "118 BPM", color: "from-indigo-600 to-purple-600" },
+      { id: "s2", title: "Gece Yolculuğu", artist: "Anatolian Deep", bpm: "90 BPM", color: "from-emerald-600 to-teal-600" },
+      { id: "s3", title: "Uzun Hava Lo-Fi", artist: "Synth East", bpm: "94 BPM", color: "from-amber-600 to-orange-600" },
+      { id: "s4", title: "Sokak Lambaları", artist: "Berlin Beat", bpm: "122 BPM", color: "from-rose-600 to-pink-600" }
+    ];
+
+    let state = {
+      currentUser: null,
+      activeContactId: null,
+      failedAttempts: 0,
+      lockUntil: 0,
+      adminFailedAttempts: 0,
+      adminLockUntil: 0,
+      minusStreak: 0,
+      lastMinusTime: 0
+    };
+
+    async function sha256(text) {
+      const data = new TextEncoder().encode(text);
+      const hash = await crypto.subtle.digest("SHA-256", data);
+      return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function loadAdminConfig() {
+      try { return JSON.parse(localStorage.getItem(DB_ADMIN_KEY) || "null"); } catch { return null; }
+    }
+    function saveAdminConfig(cfg) {
+      localStorage.setItem(DB_ADMIN_KEY, JSON.stringify(cfg));
+    }
+
+    function loadUsers() {
+      try { return JSON.parse(localStorage.getItem(DB_USERS_KEY) || "{}"); } catch { return {}; }
+    }
+    function saveUsers(users) {
+      localStorage.setItem(DB_USERS_KEY, JSON.stringify(users));
+    }
+    function chatKey(username, contactId) {
+      return `calc_chat_${username}_${contactId}`;
+    }
+    function loadContacts(username) {
+      const key = `calc_contacts_${username}`;
+      let list = [];
+      try { list = JSON.parse(localStorage.getItem(key) || "[]"); } catch { list = []; }
+      if (!list.find(c => c.id === "deneme_arkadas")) {
+        list.unshift({
+          id: "deneme_arkadas",
+          name: "Deneme Arkadaş (Bot)",
+          username: "deneme_arkadas",
+          online: true,
+          avatarColor: "bg-emerald-600",
+          isDemo: true
+        });
+        localStorage.setItem(key, JSON.stringify(list));
+      }
+      return list;
+    }
+    function saveContacts(username, list) {
+      localStorage.setItem(`calc_contacts_${username}`, JSON.stringify(list));
+    }
+    function loadMessages(username, contactId) {
+      const key = chatKey(username, contactId);
+      let msgs = [];
+      try { msgs = JSON.parse(localStorage.getItem(key) || "[]"); } catch { msgs = []; }
+      if (msgs.length === 0 && contactId === "deneme_arkadas") {
+        msgs = [{
+          id: "welcome-1",
+          sender: "them",
+          type: "text",
+          text: "Selam! Ben deneme arkadaşınım 👋 Buradan mesaj, fotoğraf, video, dosya veya şarkı göndermeyi test edebilirsin.",
+          time: nowTime()
+        }];
+        localStorage.setItem(key, JSON.stringify(msgs));
+      }
+      return msgs;
+    }
+    function saveMessages(username, contactId, msgs) {
+      localStorage.setItem(chatKey(username, contactId), JSON.stringify(msgs));
+    }
+    function nowTime() {
+      return new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function showView(name) {
+      document.getElementById("view-calc").classList.toggle("hidden", name !== "calc");
+      document.getElementById("view-auth").classList.toggle("hidden", name !== "auth");
+      document.getElementById("view-chat").classList.toggle("hidden", name !== "chat");
+    }
+
+    let calcCurrent = "0", calcPrev = null, calcOperator = null, calcResetNext = false;
+    const displayEl = document.getElementById("calc-display");
+    const historyEl = document.getElementById("calc-history");
+
+    function updateCalcDisplay() {
+      displayEl.textContent = calcCurrent.replace(".", ",");
+    }
+    function calcNum(n) {
+      state.minusStreak = 0;
+      if (calcResetNext || calcCurrent === "0") { calcCurrent = n; calcResetNext = false; }
+      else if (calcCurrent.length < 12) { calcCurrent += n; }
+      updateCalcDisplay();
+    }
+    function calcDot() {
+      state.minusStreak = 0;
+      if (calcResetNext) { calcCurrent = "0."; calcResetNext = false; }
+      else if (!calcCurrent.includes(".")) calcCurrent += ".";
+      updateCalcDisplay();
+    }
+    function calcClear() {
+      state.minusStreak = 0;
+      calcCurrent = "0"; calcPrev = null; calcOperator = null; calcResetNext = false;
+      historyEl.textContent = ""; updateCalcDisplay();
+    }
+    function calcToggleSign() {
+      state.minusStreak = 0;
+      if (calcCurrent !== "0") calcCurrent = String(parseFloat(calcCurrent) * -1);
+      updateCalcDisplay();
+    }
+    function calcPercent() {
+      state.minusStreak = 0;
+      calcCurrent = String(parseFloat(calcCurrent) / 100);
+      updateCalcDisplay();
+    }
+    function calcOp(op) {
+      state.minusStreak = 0;
+      if (calcOperator && !calcResetNext) calcEquals();
+      calcPrev = parseFloat(calcCurrent);
+      calcOperator = op;
+      calcResetNext = true;
+      historyEl.textContent = `${calcPrev} ${op === "*" ? "×" : op === "/" ? "÷" : op}`;
+    }
+    function calcMinus() {
+      const now = Date.now();
+      if (now - state.lastMinusTime < 1500) state.minusStreak++;
+      else state.minusStreak = 1;
+      state.lastMinusTime = now;
+
+      if (state.minusStreak >= 3) {
+        state.minusStreak = 0;
+        openAuthScreen();
+        return;
+      }
+      if (calcOperator && !calcResetNext) calcEquals();
+      calcPrev = parseFloat(calcCurrent);
+      calcOperator = "-";
+      calcResetNext = true;
+      historyEl.textContent = `${calcPrev} −`;
+    }
+    function calcEquals() {
+      state.minusStreak = 0;
+      if (calcOperator === null || calcPrev === null) return;
+      const b = parseFloat(calcCurrent);
+      let res = 0;
+      if (calcOperator === "+") res = calcPrev + b;
+      if (calcOperator === "-") res = calcPrev - b;
+      if (calcOperator === "*") res = calcPrev * b;
+      if (calcOperator === "/") res = b === 0 ? "Hata" : calcPrev / b;
+      historyEl.textContent = "";
+      calcCurrent = typeof res === "number" ? String(Number(res.toFixed(8))) : res;
+      calcOperator = null; calcPrev = null; calcResetNext = true;
+      updateCalcDisplay();
+    }
+
+    function openAuthScreen() {
+      const users = loadUsers();
+      const hasUsers = Object.keys(users).length > 0;
+      switchAuthMode(hasUsers ? "login" : "register");
+      showView("auth");
+    }
+
+    function switchAuthMode(mode) {
+      document.getElementById("form-login").classList.toggle("hidden", mode !== "login");
+      document.getElementById("form-register").classList.toggle("hidden", mode !== "register");
+      document.getElementById("form-recover").classList.toggle("hidden", mode !== "recover");
+      document.getElementById("auth-tabs").classList.toggle("hidden", mode === "recover");
+      document.getElementById("tab-login").className = mode === "login"
+        ? "py-2 text-sm font-medium rounded-xl bg-neutral-800 text-white transition"
+        : "py-2 text-sm font-medium rounded-xl text-neutral-400 hover:text-white transition";
+      document.getElementById("tab-register").className = mode === "register"
+        ? "py-2 text-sm font-medium rounded-xl bg-neutral-800 text-white transition"
+        : "py-2 text-sm font-medium rounded-xl text-neutral-400 hover:text-white transition";
+      document.getElementById("login-error").textContent = "";
+      document.getElementById("reg-error").textContent = "";
+      document.getElementById("rec-error").textContent = "";
+    }
+
+    async function handleRegister() {
+      const display = document.getElementById("reg-display").value.trim();
+      const username = document.getElementById("reg-username").value.trim().toLowerCase();
+      const pass = document.getElementById("reg-password").value;
+      const question = document.getElementById("reg-question").value;
+      const answer = document.getElementById("reg-answer").value.trim().toLowerCase();
+      const err = document.getElementById("reg-error");
+
+      if (!display || !username || pass.length < 4 || !answer) {
+        err.textContent = "Tüm alanları doldurun (şifre en az 4 karakter).";
+        return;
+      }
+      const users = loadUsers();
+      if (users[username]) {
+        err.textContent = "Bu kullanıcı adı zaten alınmış.";
+        return;
+      }
+      const salt = Math.random().toString(36).slice(2);
+      users[username] = {
+        username, display, salt,
+        passHash: await sha256(pass + salt),
+        question,
+        answerHash: await sha256(answer + salt)
+      };
+      saveUsers(users);
+      loginUser(users[username]);
+    }
+
+    async function handleLogin() {
+      const err = document.getElementById("login-error");
+      if (Date.now() < state.lockUntil) {
+        const left = Math.ceil((state.lockUntil - Date.now()) / 1000);
+        err.textContent = `Çok fazla hatalı deneme. ${left} sn bekleyin.`;
+        return;
+      }
+      const username = document.getElementById("login-username").value.trim().toLowerCase();
+      const pass = document.getElementById("login-password").value;
+      const users = loadUsers();
+      const user = users[username];
+      if (!user) {
+        err.textContent = "Kullanıcı bulunamadı. Önce 'Hesap Oluştur' sekmesinden kayıt olun.";
+        return;
+      }
+      const hash = await sha256(pass + user.salt);
+      if (hash !== user.passHash) {
+        state.failedAttempts++;
+        if (state.failedAttempts >= 5) {
+          state.lockUntil = Date.now() + 30000;
+          state.failedAttempts = 0;
+          err.textContent = "5 hatalı deneme! 30 saniye kilitlendi.";
+        } else {
+          err.textContent = `Hatalı şifre (${state.failedAttempts}/5).`;
+        }
+        return;
+      }
+      state.failedAttempts = 0;
+      loginUser(user);
+    }
+
+    function loadRecoveryQuestion() {
+      const username = document.getElementById("rec-username").value.trim().toLowerCase();
+      const users = loadUsers();
+      const box = document.getElementById("rec-question-box");
+      box.textContent = users[username] ? users[username].question : "Kullanıcı bulunamadı.";
+    }
+
+    async function handleRecover() {
+      const username = document.getElementById("rec-username").value.trim().toLowerCase();
+      const answer = document.getElementById("rec-answer").value.trim().toLowerCase();
+      const newPass = document.getElementById("rec-newpass").value;
+      const err = document.getElementById("rec-error");
+      const users = loadUsers();
+      const user = users[username];
+      if (!user) { err.textContent = "Kullanıcı bulunamadı."; return; }
+      if (newPass.length < 4) { err.textContent = "Yeni şifre en az 4 karakter olmalı."; return; }
+      const ansHash = await sha256(answer + user.salt);
+      if (ansHash !== user.answerHash) { err.textContent = "Kurtarma cevabı yanlış."; return; }
+      user.passHash = await sha256(newPass + user.salt);
+      saveUsers(users);
+      alert("Şifre güncellendi! Şimdi giriş yapabilirsiniz.");
+      switchAuthMode("login");
+    }
+
+    function loginUser(user) {
+      state.currentUser = user;
+      localStorage.setItem(DB_SESSION_KEY, user.username);
+      document.getElementById("current-user-badge").textContent = `${user.display} (@${user.username})`;
+      renderContacts();
+      renderMusicList();
+      const contacts = loadContacts(user.username);
+      if (contacts.length > 0) openChat(contacts[0].id);
+      showView("chat");
+    }
+
+    function logout() {
+      state.currentUser = null;
+      localStorage.removeItem(DB_SESSION_KEY);
+      showView("calc");
+    }
+    function panicLock() {
+      closeAdminGate();
+      closeAdminPanel();
+      showView("calc");
+    }
+
+    function openAdminGate() {
+      if (!state.currentUser) return;
+      const cfg = loadAdminConfig();
+      const isSetup = !cfg || !cfg.passHash;
+      document.getElementById("admin-gate-title").textContent = isSetup ? "Yönetici Şifresi Belirle" : "Yönetici Şifresi";
+      document.getElementById("admin-gate-sub").textContent = isSetup ? "Admin panelini korumak için şifre oluştur" : "Admin paneline girmek için şifreyi gir";
+      document.getElementById("admin-gate-setup").classList.toggle("hidden", !isSetup);
+      document.getElementById("admin-gate-login").classList.toggle("hidden", isSetup);
+      document.getElementById("admin-new-pass").value = "";
+      document.getElementById("admin-new-pass-confirm").value = "";
+      document.getElementById("admin-pass-input").value = "";
+      document.getElementById("admin-setup-error").textContent = "";
+      document.getElementById("admin-login-error").textContent = "";
+      document.getElementById("modal-admin-auth").classList.remove("hidden");
+    }
+    function closeAdminGate() {
+      document.getElementById("modal-admin-auth").classList.add("hidden");
+    }
+    async function saveInitialAdminPass() {
+      const p1 = document.getElementById("admin-new-pass").value;
+      const p2 = document.getElementById("admin-new-pass-confirm").value;
+      const err = document.getElementById("admin-setup-error");
+      if (p1.length < 4) { err.textContent = "Yönetici şifresi en az 4 karakter olmalı."; return; }
+      if (p1 !== p2) { err.textContent = "Şifreler birbiriyle eşleşmiyor."; return; }
+      const salt = Math.random().toString(36).slice(2);
+      saveAdminConfig({ salt, passHash: await sha256(p1 + salt) });
+      state.adminFailedAttempts = 0;
+      state.adminLockUntil = 0;
+      closeAdminGate();
+      openAdminPanel();
+    }
+    async function verifyAdminPass() {
+      const err = document.getElementById("admin-login-error");
+      if (Date.now() < state.adminLockUntil) {
+        const left = Math.ceil((state.adminLockUntil - Date.now()) / 1000);
+        err.textContent = `Çok fazla hatalı deneme. ${left} sn bekleyin.`;
+        return;
+      }
+      const cfg = loadAdminConfig();
+      if (!cfg || !cfg.passHash) { closeAdminGate(); openAdminGate(); return; }
+      const entered = document.getElementById("admin-pass-input").value;
+      const hash = await sha256(entered + cfg.salt);
+      if (hash !== cfg.passHash) {
+        state.adminFailedAttempts++;
+        if (state.adminFailedAttempts >= 5) {
+          state.adminLockUntil = Date.now() + 30000;
+          state.adminFailedAttempts = 0;
+          err.textContent = "5 hatalı deneme! 30 saniye kilitlendi.";
+        } else {
+          err.textContent = `Hatalı yönetici şifresi (${state.adminFailedAttempts}/5).`;
+        }
+        return;
+      }
+      state.adminFailedAttempts = 0;
+      closeAdminGate();
+      openAdminPanel();
+    }
+    async function changeAdminPassword() {
+      const cfg = loadAdminConfig();
+      const curInput = document.getElementById("admin-current-pass-change").value;
+      const nextInput = document.getElementById("admin-next-pass-change").value;
+      const msg = document.getElementById("admin-pass-change-msg");
+      if (!cfg) { msg.className = "text-[11px] text-rose-400"; msg.textContent = "Önce yönetici şifresi tanımlanmalı."; return; }
+      const curHash = await sha256(curInput + cfg.salt);
+      if (curHash !== cfg.passHash) { msg.className = "text-[11px] text-rose-400"; msg.textContent = "Mevcut yönetici şifresi yanlış."; return; }
+      if (nextInput.length < 4) { msg.className = "text-[11px] text-rose-400"; msg.textContent = "Yeni şifre en az 4 karakter olmalı."; return; }
+      const newSalt = Math.random().toString(36).slice(2);
+      saveAdminConfig({ salt: newSalt, passHash: await sha256(nextInput + newSalt) });
+      document.getElementById("admin-current-pass-change").value = "";
+      document.getElementById("admin-next-pass-change").value = "";
+      msg.className = "text-[11px] text-emerald-400";
+      msg.textContent = "Yönetici şifresi güncellendi.";
+    }
+
+    function openAdminPanel() {
+      if (!state.currentUser) return;
+      renderAdminPanel();
+      document.getElementById("modal-admin").classList.remove("hidden");
+    }
+    function closeAdminPanel() {
+      document.getElementById("modal-admin").classList.add("hidden");
+    }
+    function countAllMessages() {
+      let total = 0;
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith("calc_chat_")) {
+          try {
+            const arr = JSON.parse(localStorage.getItem(k) || "[]");
+            if (Array.isArray(arr)) total += arr.length;
+          } catch {}
+        }
+      }
+      return total;
+    }
+    function renderAdminPanel() {
+      const users = loadUsers();
+      const userKeys = Object.keys(users);
+      const contacts = state.currentUser ? loadContacts(state.currentUser.username) : [];
+      document.getElementById("stat-users").textContent = userKeys.length;
+      document.getElementById("stat-contacts").textContent = contacts.length;
+      document.getElementById("stat-messages").textContent = countAllMessages();
+
+      const lockedSec = state.lockUntil > Date.now() ? Math.ceil((state.lockUntil - Date.now()) / 1000) : 0;
+      document.getElementById("admin-status-text").textContent = lockedSec > 0
+        ? `Güvenlik kilidi aktif (${lockedSec} sn kaldı)`
+        : `Hatalı deneme: ${state.failedAttempts}/5 • Kilit yok`;
+
+      document.getElementById("admin-users-list").innerHTML = userKeys.length === 0
+        ? `<div class="text-xs text-neutral-500">Kayıtlı kullanıcı yok.</div>`
+        : userKeys.map(uKey => {
+            const u = users[uKey];
+            const isCurrent = state.currentUser && state.currentUser.username === u.username;
+            return `
+              <div class="flex items-center justify-between bg-neutral-900 border border-neutral-800/80 rounded-xl px-3 py-2 text-xs">
+                <div class="min-w-0">
+                  <div class="font-medium text-neutral-100 truncate">${escapeHtml(u.display)} <span class="text-neutral-400">(@${escapeHtml(u.username)})</span></div>
+                  <div class="text-[10px] text-neutral-500 truncate">${escapeHtml(u.question)}</div>
+                </div>
+                ${isCurrent
+                  ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-600/20 text-indigo-300 shrink-0 ml-2">Aktif</span>`
+                  : `<button onclick="deleteUserAccount('${escapeHtml(u.username)}')" class="text-[11px] px-2.5 py-1 rounded-lg bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 shrink-0 ml-2">Sil</button>`}
+              </div>
+            `;
+          }).join("");
+
+      document.getElementById("admin-contacts-list").innerHTML = contacts.length === 0
+        ? `<div class="text-xs text-neutral-500">Kişi bulunmuyor.</div>`
+        : contacts.map(c => `
+            <div class="flex items-center justify-between bg-neutral-900 border border-neutral-800/80 rounded-xl px-3 py-2 text-xs">
+              <div class="truncate">
+                <span class="font-medium text-neutral-100">${escapeHtml(c.name)}</span>
+                <span class="text-neutral-400 ml-1">@${escapeHtml(c.username)}</span>
+              </div>
+              ${c.isDemo
+                ? `<span class="text-[10px] text-emerald-400 shrink-0 ml-2">Varsayılan Bot</span>`
+                : `<button onclick="deleteContactByAdmin('${escapeHtml(c.id)}')" class="text-[11px] px-2.5 py-1 rounded-lg bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 shrink-0 ml-2">Kaldır</button>`}
+            </div>
+          `).join("");
+    }
+    function deleteUserAccount(username) {
+      if (!confirm(`@${username} hesabı silinsin mi?`)) return;
+      const users = loadUsers();
+      delete users[username];
+      saveUsers(users);
+      localStorage.removeItem(`calc_contacts_${username}`);
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(`calc_chat_${username}_`)) localStorage.removeItem(k);
+      }
+      renderAdminPanel();
+    }
+    function deleteContactByAdmin(contactId) {
+      if (!state.currentUser) return;
+      const updated = loadContacts(state.currentUser.username).filter(c => c.id !== contactId);
+      saveContacts(state.currentUser.username, updated);
+      localStorage.removeItem(chatKey(state.currentUser.username, contactId));
+      if (state.activeContactId === contactId) {
+        state.activeContactId = updated[0] ? updated[0].id : null;
+      }
+      renderContacts();
+      renderMessages();
+      renderAdminPanel();
+    }
+    function resetSecurityLock() {
+      state.failedAttempts = 0;
+      state.lockUntil = 0;
+      state.adminFailedAttempts = 0;
+      state.adminLockUntil = 0;
+      renderAdminPanel();
+    }
+    function wipeAllVaultData() {
+      if (!confirm("Tüm kullanıcılar, kişiler, yönetici şifresi ve sohbet mesajları kalıcı olarak silinsin mi?")) return;
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const k = localStorage.key(i);
+        if (k && (k.startsWith("calc_") || k === DB_USERS_KEY || k === DB_SESSION_KEY || k === DB_ADMIN_KEY)) {
+          localStorage.removeItem(k);
+        }
+      }
+      state.currentUser = null;
+      state.activeContactId = null;
+      closeAdminPanel();
+      showView("calc");
+    }
+
+    function renderContacts() {
+      if (!state.currentUser) return;
+      const q = document.getElementById("search-contacts").value.trim().toLowerCase();
+      const contacts = loadContacts(state.currentUser.username).filter(c =>
+        c.name.toLowerCase().includes(q) || c.username.toLowerCase().includes(q)
+      );
+      const listEl = document.getElementById("contacts-list");
+      listEl.innerHTML = contacts.map(c => {
